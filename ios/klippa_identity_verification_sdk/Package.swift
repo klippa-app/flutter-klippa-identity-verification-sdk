@@ -14,7 +14,7 @@ let package = Package(
     dependencies: [
         .package(name: "FlutterFramework", path: "../FlutterFramework"),
         // Keep in sync with ../sdk_version, which CocoaPods uses.
-        .package(url: "https://github.com/klippa-app/klippa-identity-verification-spm", exact: "0.7.0")
+        .package(url: "https://github.com/klippa-app/klippa-identity-verification-spm", exact: "0.7.1")
     ],
     targets: [
         .target(
