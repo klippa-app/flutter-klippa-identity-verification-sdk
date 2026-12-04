@@ -1,3 +1,8 @@
+## 0.3.1
+
+* Bump Android to 0.7.21 and iOS to 0.7.1.
+* Bug fixes and improvements.
+
 ## 0.3.0
 
 * Added Swift Package Manager support for iOS. CocoaPods keeps working.
