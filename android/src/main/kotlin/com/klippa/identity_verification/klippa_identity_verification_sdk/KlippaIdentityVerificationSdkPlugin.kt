@@ -36,6 +36,7 @@ class KlippaIdentityVerificationSdkPlugin : FlutterPlugin, MethodCallHandler, Ac
     }
 
     private var resultHandler: Result? = null
+    private var debugSession = false
 
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         channel =
@@ -83,6 +84,7 @@ class KlippaIdentityVerificationSdkPlugin : FlutterPlugin, MethodCallHandler, Ac
 
             val token = call.argument<String>("SessionToken")!!
 
+            debugSession = false
             val identitySession = IdentitySession(
                 token
             )
@@ -117,6 +119,7 @@ class KlippaIdentityVerificationSdkPlugin : FlutterPlugin, MethodCallHandler, Ac
 
             call.argument<Boolean>("IsDebug")?.let { isDebug ->
                 identitySession.isDebug = isDebug
+                debugSession = isDebug
             }
 
             call.argument<Boolean>("EnableAutoCapture")?.let { enableAutoCapture ->
@@ -214,6 +217,11 @@ class KlippaIdentityVerificationSdkPlugin : FlutterPlugin, MethodCallHandler, Ac
         }
     }
 
+    // Only with debug on, so the details stay null (as before) with debug off.
+    private fun errorDetails(failureReasons: List<Map<String, Any>>): Map<String, Any>? {
+        return if (debugSession) mapOf("failureReasons" to failureReasons) else null
+    }
+
     private fun identityVerificationFinished(failureReasons: List<Map<String, Any>>) {
         val resultMap = HashMap<String, Any>()
         resultMap["failureReasons"] = failureReasons
@@ -221,10 +229,10 @@ class KlippaIdentityVerificationSdkPlugin : FlutterPlugin, MethodCallHandler, Ac
     }
 
     private fun identityVerificationCanceled(message: String, failureReasons: List<Map<String, Any>>) {
-        resultHandler?.error(E_CANCELED, message, mapOf("failureReasons" to failureReasons))
+        resultHandler?.error(E_CANCELED, message, errorDetails(failureReasons))
     }
 
     private fun identityVerificationContactSupportPressed(message: String, failureReasons: List<Map<String, Any>>) {
-        resultHandler?.error(E_SUPPORT_PRESSED, message, mapOf("failureReasons" to failureReasons))
+        resultHandler?.error(E_SUPPORT_PRESSED, message, errorDetails(failureReasons))
     }
 }

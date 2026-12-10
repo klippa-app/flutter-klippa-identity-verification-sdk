@@ -150,6 +150,13 @@ public class KlippaIdentityVerificationSdkPlugin: NSObject, FlutterPlugin, Ident
         return reasons
     }
 
+    // Only with debug on, so the details stay nil (as before) with debug off.
+    private func takeErrorDetails() -> [String: Any]? {
+        let isDebug = activeBuilder?.isDebug ?? false
+        let reasons = takeFailureReasons()
+        return isDebug ? ["failureReasons": reasons] : nil
+    }
+
     public func identityVerificationFinished() {
         let resultMap: [String: Any] = ["failureReasons": takeFailureReasons()]
         resultHandler!(resultMap)
@@ -179,12 +186,12 @@ public class KlippaIdentityVerificationSdkPlugin: NSObject, FlutterPlugin, Ident
             }
         }()
 
-        resultHandler!(FlutterError.init(code: E_CANCELED, message: errorMessage, details: ["failureReasons": takeFailureReasons()]));
+        resultHandler!(FlutterError.init(code: E_CANCELED, message: errorMessage, details: takeErrorDetails()));
         resultHandler = nil;
     }
 
     public func identityVerificationContactSupportPressed() {
-        resultHandler!(FlutterError.init(code: E_SUPPORT_PRESSED, message: "The user pressed contact support", details: ["failureReasons": takeFailureReasons()]));
+        resultHandler!(FlutterError.init(code: E_SUPPORT_PRESSED, message: "The user pressed contact support", details: takeErrorDetails()));
         resultHandler = nil;
     }
 

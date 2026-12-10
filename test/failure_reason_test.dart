@@ -44,4 +44,10 @@ void main() {
     expect(PlatformException(code: 'x', details: 'str').failureReasons, isEmpty);
     expect(PlatformException(code: 'x', details: {'failureReasons': []}).failureReasons, isEmpty);
   });
+
+  test('debug off error has null details', () {
+    final e = PlatformException(code: 'E_CANCELED', message: 'm');
+    expect(e.details, isNull);
+    expect(e.failureReasons, isEmpty);
+  });
 }
