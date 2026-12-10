@@ -189,7 +189,7 @@ identityBuilder.isDebug = true;
 
 #### Failure reasons (debug mode)
 
-With `identityBuilder.isDebug = true`, the result (and the `PlatformException.details` of canceled/contact support errors) contains `failureReasons`. Without debug it is an empty list. Requires a native SDK version that supports failure reasons.
+With `identityBuilder.isDebug = true`, the result (and the `PlatformException.details` of canceled/contact support errors) contains `failureReasons`. Without debug it is an empty list. Requires a native SDK version that supports failure reasons. `isDebug` also makes the native SDKs use the Klippa test backend; never ship with it on.
 
 ```dart
 try {

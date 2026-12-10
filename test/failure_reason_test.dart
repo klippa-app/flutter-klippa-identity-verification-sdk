@@ -10,7 +10,7 @@ void main() {
       'attempt': 2,
       'timestamp': 1765360000000,
     });
-    expect(r.step, 'nfc');
+    expect(r!.step, 'nfc');
     expect(r.reason, 'ChipError:6982');
     expect(r.attempt, 2);
     expect(r.timestamp, 1765360000000);
@@ -49,5 +49,21 @@ void main() {
     final e = PlatformException(code: 'E_CANCELED', message: 'm');
     expect(e.details, isNull);
     expect(e.failureReasons, isEmpty);
+  });
+
+  test('malformed entries are skipped', () {
+    final Map result = {
+      'failureReasons': [
+        {'step': 'nfc', 'reason': 'TimeOutError', 'attempt': 1, 'timestamp': 1},
+        {'step': 'nfc'},
+        {'step': 1, 'reason': 'x', 'attempt': 1, 'timestamp': 1},
+        {'step': 'mrz', 'reason': 'x', 'attempt': '1', 'timestamp': 1},
+        'junk',
+        null,
+      ]
+    };
+    expect(result.failureReasons.length, 1);
+    expect(result.failureReasons.single.reason, 'TimeOutError');
+    expect(FailureReason.fromMap({}), isNull);
   });
 }

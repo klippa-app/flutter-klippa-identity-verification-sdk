@@ -133,17 +133,27 @@ class FailureReason {
     required this.timestamp,
   });
 
-  /// Parse a map as sent by the native side.
-  factory FailureReason.fromMap(Map map) {
+  /// Parse a map as sent by the native side. Returns null when a key is missing or has the wrong type.
+  static FailureReason? fromMap(Map map) {
+    final step = map['step'];
+    final reason = map['reason'];
+    final attempt = map['attempt'];
+    final timestamp = map['timestamp'];
+    if (step is! String ||
+        reason is! String ||
+        attempt is! num ||
+        timestamp is! num) {
+      return null;
+    }
     return FailureReason(
-      step: map['step'] as String,
-      reason: map['reason'] as String,
-      attempt: (map['attempt'] as num).toInt(),
-      timestamp: (map['timestamp'] as num).toInt(),
+      step: step,
+      reason: reason,
+      attempt: attempt.toInt(),
+      timestamp: timestamp.toInt(),
     );
   }
 
-  /// Parse a list of maps. Returns an empty list for null or a non-list.
+  /// Parse a list of maps, skipping malformed entries. Returns an empty list for null or a non-list.
   static List<FailureReason> listFromObject(Object? value) {
     if (value is! List) {
       return const [];
@@ -151,6 +161,7 @@ class FailureReason {
     return value
         .whereType<Map>()
         .map((entry) => FailureReason.fromMap(entry))
+        .whereType<FailureReason>()
         .toList();
   }
 
