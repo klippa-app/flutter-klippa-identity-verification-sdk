@@ -187,6 +187,21 @@ To display extra debug info, add the following to the builder:
 identityBuilder.isDebug = true;
 ```
 
+#### Failure reasons (debug mode)
+
+With `identityBuilder.isDebug = true`, the result (and the `PlatformException.details` of canceled/contact support errors) contains `failureReasons`. Without debug it is an empty list. Requires a native SDK version that supports failure reasons. `isDebug` also makes the native SDKs use the Klippa test backend; never ship with it on.
+
+```dart
+try {
+  final result = await KlippaIdentityVerificationSdk.startSession(identityBuilder, sessionToken);
+  final reasons = result.failureReasons; // List<FailureReason>
+} on PlatformException catch (e) {
+  final reasons = e.failureReasons;
+}
+```
+
+Each `FailureReason` has `step`, `reason`, `attempt` (1-based per step) and `timestamp` (epoch ms). Steps: `nfc`, `mrz`, `document_capture`, `document_validation`, `selfie`, `session`. Reasons contain no personal data, e.g. `TimeOutError`, `ChipError:6982`, `ValidationFailed:FacesDoNotMatch`. User cancel is not a failure reason.
+
 #### Enable Auto Capture
 
 To configure if the camera should automatically take a photo if the conditions are right.

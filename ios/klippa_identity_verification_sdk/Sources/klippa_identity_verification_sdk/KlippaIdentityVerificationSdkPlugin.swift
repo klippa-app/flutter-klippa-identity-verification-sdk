@@ -4,6 +4,7 @@ import KlippaIdentityVerification
 
 public class KlippaIdentityVerificationSdkPlugin: NSObject, FlutterPlugin, IdentityBuilderDelegate {
     private var resultHandler : FlutterResult? = nil
+    private var activeBuilder : IdentityBuilder? = nil
     private var E_MISSING_SESSION_TOKEN = "E_MISSING_SESSION_TOKEN"
     private var E_FAILED_TO_SHOW_SESSION = "E_FAILED_TO_SHOW_SESSION"
     private var E_CANCELED = "E_CANCELED"
@@ -136,14 +137,28 @@ public class KlippaIdentityVerificationSdkPlugin: NSObject, FlutterPlugin, Ident
         }
         
         resultHandler = result
+        activeBuilder = builder
         let viewController = builder.build()
 
         let rootViewController = UIApplication.shared.windows.last!.rootViewController!
         rootViewController.present(viewController, animated:true, completion:nil)
     }
     
+    private func takeFailureReasons() -> [[String: Any]] {
+        let reasons = activeBuilder?.failureReasonDictionaries ?? []
+        activeBuilder = nil
+        return reasons
+    }
+
+    // Only with debug on, so the details stay nil (as before) with debug off.
+    private func takeErrorDetails() -> [String: Any]? {
+        let isDebug = activeBuilder?.isDebug ?? false
+        let reasons = takeFailureReasons()
+        return isDebug ? ["failureReasons": reasons] : nil
+    }
+
     public func identityVerificationFinished() {
-        let resultMap = Dictionary<String, Any>.init()
+        let resultMap: [String: Any] = ["failureReasons": takeFailureReasons()]
         resultHandler!(resultMap)
         resultHandler = nil;
     }
@@ -171,12 +186,12 @@ public class KlippaIdentityVerificationSdkPlugin: NSObject, FlutterPlugin, Ident
             }
         }()
 
-        resultHandler!(FlutterError.init(code: E_CANCELED, message: errorMessage, details: nil));
+        resultHandler!(FlutterError.init(code: E_CANCELED, message: errorMessage, details: takeErrorDetails()));
         resultHandler = nil;
     }
 
     public func identityVerificationContactSupportPressed() {
-        resultHandler!(FlutterError.init(code: E_SUPPORT_PRESSED, message: "The user pressed contact support", details: nil));
+        resultHandler!(FlutterError.init(code: E_SUPPORT_PRESSED, message: "The user pressed contact support", details: takeErrorDetails()));
         resultHandler = nil;
     }
 

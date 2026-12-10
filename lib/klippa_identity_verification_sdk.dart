@@ -112,6 +112,83 @@ class KIVHexColor {
   }
 }
 
+/// A failure that happened during the session. Only reported when [IdentityBuilder.isDebug] is true.
+class FailureReason {
+  /// One of: nfc, mrz, document_capture, document_validation, selfie, session.
+  final String step;
+
+  /// Machine-readable reason, e.g. `TimeOutError` or `ChipError:6982`.
+  final String reason;
+
+  /// 1-based occurrence count of a failure for this step.
+  final int attempt;
+
+  /// Epoch milliseconds.
+  final int timestamp;
+
+  const FailureReason({
+    required this.step,
+    required this.reason,
+    required this.attempt,
+    required this.timestamp,
+  });
+
+  /// Parse a map as sent by the native side. Returns null when a key is missing or has the wrong type.
+  static FailureReason? fromMap(Map map) {
+    final step = map['step'];
+    final reason = map['reason'];
+    final attempt = map['attempt'];
+    final timestamp = map['timestamp'];
+    if (step is! String ||
+        reason is! String ||
+        attempt is! num ||
+        timestamp is! num) {
+      return null;
+    }
+    return FailureReason(
+      step: step,
+      reason: reason,
+      attempt: attempt.toInt(),
+      timestamp: timestamp.toInt(),
+    );
+  }
+
+  /// Parse a list of maps, skipping malformed entries. Returns an empty list for null or a non-list.
+  static List<FailureReason> listFromObject(Object? value) {
+    if (value is! List) {
+      return const [];
+    }
+    return value
+        .whereType<Map>()
+        .map((entry) => FailureReason.fromMap(entry))
+        .whereType<FailureReason>()
+        .toList();
+  }
+
+  @override
+  String toString() =>
+      'FailureReason(step: $step, reason: $reason, attempt: $attempt, timestamp: $timestamp)';
+}
+
+/// Read the failure reasons from the result of [KlippaIdentityVerificationSdk.startSession].
+/// Empty unless [IdentityBuilder.isDebug] was true.
+extension KIVSessionResult on Map {
+  List<FailureReason> get failureReasons =>
+      FailureReason.listFromObject(this['failureReasons']);
+}
+
+/// Read the failure reasons from an exception thrown by [KlippaIdentityVerificationSdk.startSession].
+/// Empty unless [IdentityBuilder.isDebug] was true.
+extension KIVSessionException on PlatformException {
+  List<FailureReason> get failureReasons {
+    final details = this.details;
+    if (details is Map) {
+      return FailureReason.listFromObject(details['failureReasons']);
+    }
+    return const [];
+  }
+}
+
 /// The main plugin class.
 class KlippaIdentityVerificationSdk {
   static const MethodChannel _channel =

@@ -2,6 +2,8 @@ package com.klippa.identity_verification.klippa_identity_verification_sdk
 
 import android.content.Intent
 import com.klippa.identity_verification.modules.base.IdentitySession
+import com.klippa.identity_verification.modules.base.FailureReason
+import com.klippa.identity_verification.modules.base.IdentitySessionResult
 import com.klippa.identity_verification.modules.base.IdentitySessionResultCode
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -34,6 +36,7 @@ class KlippaIdentityVerificationSdkPlugin : FlutterPlugin, MethodCallHandler, Ac
     }
 
     private var resultHandler: Result? = null
+    private var debugSession = false
 
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         channel =
@@ -81,6 +84,7 @@ class KlippaIdentityVerificationSdkPlugin : FlutterPlugin, MethodCallHandler, Ac
 
             val token = call.argument<String>("SessionToken")!!
 
+            debugSession = false
             val identitySession = IdentitySession(
                 token
             )
@@ -115,6 +119,7 @@ class KlippaIdentityVerificationSdkPlugin : FlutterPlugin, MethodCallHandler, Ac
 
             call.argument<Boolean>("IsDebug")?.let { isDebug ->
                 identitySession.isDebug = isDebug
+                debugSession = isDebug
             }
 
             call.argument<Boolean>("EnableAutoCapture")?.let { enableAutoCapture ->
@@ -174,11 +179,13 @@ class KlippaIdentityVerificationSdkPlugin : FlutterPlugin, MethodCallHandler, Ac
             return false
         }
 
-        val mappedResultCode = IdentitySessionResultCode.mapResultCode(resultCode)
+        val sessionResult = IdentitySessionResult.fromActivityResult(resultCode, data)
+        val failureReasons = mapFailureReasons(sessionResult.failureReasons)
+        val mappedResultCode = sessionResult.code
         when (mappedResultCode) {
-            IdentitySessionResultCode.FINISHED -> identityVerificationFinished()
+            IdentitySessionResultCode.FINISHED -> identityVerificationFinished(failureReasons)
             IdentitySessionResultCode.CONTACT_SUPPORT_PRESSED -> identityVerificationContactSupportPressed(
-                mappedResultCode.message()
+                mappedResultCode.message(), failureReasons
             )
 
             IdentitySessionResultCode.INSUFFICIENT_PERMISSIONS,
@@ -191,26 +198,41 @@ class KlippaIdentityVerificationSdkPlugin : FlutterPlugin, MethodCallHandler, Ac
             IdentitySessionResultCode.UNKNOWN_ERROR,
             IdentitySessionResultCode.INCORRECT_SESSION_SETUP,
             IdentitySessionResultCode.ALLOW_PICTURE_FALLBACK_DISABLED,
-            IdentitySessionResultCode.RETRY_LIMIT_REACHED -> identityVerificationCanceled(mappedResultCode.message())
+            IdentitySessionResultCode.RETRY_LIMIT_REACHED -> identityVerificationCanceled(
+                mappedResultCode.message(), failureReasons
+            )
         }
 
         return true
     }
 
+    private fun mapFailureReasons(reasons: List<FailureReason>): List<Map<String, Any>> {
+        return reasons.map {
+            mapOf(
+                "step" to it.step,
+                "reason" to it.reason,
+                "attempt" to it.attempt,
+                "timestamp" to it.timestamp
+            )
+        }
+    }
 
-    private fun identityVerificationFinished() {
+    // Only with debug on, so the details stay null (as before) with debug off.
+    private fun errorDetails(failureReasons: List<Map<String, Any>>): Map<String, Any>? {
+        return if (debugSession) mapOf("failureReasons" to failureReasons) else null
+    }
+
+    private fun identityVerificationFinished(failureReasons: List<Map<String, Any>>) {
         val resultMap = HashMap<String, Any>()
+        resultMap["failureReasons"] = failureReasons
         resultHandler?.success(resultMap)
     }
 
-
-    private fun identityVerificationCanceled(message: String) {
-        resultHandler?.error(E_CANCELED, message, null)
+    private fun identityVerificationCanceled(message: String, failureReasons: List<Map<String, Any>>) {
+        resultHandler?.error(E_CANCELED, message, errorDetails(failureReasons))
     }
 
-    private fun identityVerificationContactSupportPressed(message: String) {
-        resultHandler?.error(E_SUPPORT_PRESSED, message, null)
+    private fun identityVerificationContactSupportPressed(message: String, failureReasons: List<Map<String, Any>>) {
+        resultHandler?.error(E_SUPPORT_PRESSED, message, errorDetails(failureReasons))
     }
-
-
 }
