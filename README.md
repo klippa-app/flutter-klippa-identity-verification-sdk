@@ -224,9 +224,11 @@ identityBuilder.allowCameraOnNFCTask = true;
 
 #### NFC Timeout Threshold
 
-To configure how long the NFC detecting stays active you can set a timeout.
+How long, in seconds, the SDK waits for the chip of the document. The timer starts when the NFC scan starts and stops once the chip is found. The default is 30 seconds (8 seconds before iOS SDK 0.7.2 and Android SDK 0.7.22).
+
+Users often need several seconds to find the chip, for example when it is in the cover of a passport, so we recommend at least 30 seconds.
 ```dart
-identityBuilder.nfcTimeoutThreshold = 5.0;
+identityBuilder.nfcTimeoutThreshold = 30.0;
 ```
 
 #### Language
